@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HörBrücke G2</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>HörBrücke G2</h1>
+      <p id="mode">Starte …</p>
+
+      <!-- Browser-Modus: simulierte Brillenanzeige 576 x 288 -->
+      <div id="glasses" hidden></div>
+
+      <div id="controls" hidden>
+        <button id="btn-toggle">Start / Stopp (Leertaste)</button>
+        <button id="btn-clear">Leeren (D)</button>
+        <button id="btn-source">Quelle wechseln (L)</button>
+      </div>
+
+      <pre id="log"></pre>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "package_id": "com.chrnitz.hoerbrueckeg2",
+  "edition": "202601",
+  "name": "HoerBruecke G2",
+  "version": "0.1.0",
+  "min_sdk_version": "0.0.16",
+  "entrypoint": "index.html",
+  "permissions": [
+    {
+      "name": "g2-microphone",
+      "desc": "Nimmt Gespraeche ueber die Brille auf, um sie als Live-Untertitel anzuzeigen."
+    },
+    {
+      "name": "phone-microphone",
+      "desc": "Alternative Aufnahme ueber das Handy-Mikrofon (per langem Druecken umschaltbar)."
+    },
+    {
+      "name": "network",
+      "desc": "Sendet Audio zur Transkription an ElevenLabs und holt Zugangstokens vom eigenen Server.",
+      "whitelist": [
+        "https://api.elevenlabs.io",
+        "wss://api.elevenlabs.io",
+        "https://DEIN-BACKEND.onrender.com"
+      ]
+    }
+  ],
+  "supported_languages": ["de", "en"]
+}
