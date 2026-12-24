@@ -2,8 +2,14 @@
 <html lang="de">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>HörBrücke G2</title>
+    <meta name="theme-color" content="#111111" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="HörBrücke" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -15,13 +21,57 @@
       <div id="glasses" hidden></div>
 
       <div id="controls" hidden>
-        <button id="btn-toggle">Start / Stopp (Leertaste)</button>
-        <button id="btn-clear">Leeren (D)</button>
-        <button id="btn-source">Quelle wechseln (L)</button>
+        <button id="btn-toggle" title="Leertaste">Start</button>
+        <button id="btn-fullscreen">Vollbild</button>
+        <button id="btn-clear" class="secondary" title="Taste D">Leeren</button>
+        <button id="btn-source" class="secondary" title="Taste L" hidden>Mikrofon wechseln</button>
+        <button id="btn-settings" class="secondary" aria-expanded="false" aria-controls="settings">
+          Einstellungen
+        </button>
       </div>
+
+      <section id="settings" aria-label="Einstellungen" hidden>
+        <label>
+          Sprache
+          <select id="set-language">
+            <option value="de">Deutsch</option>
+            <option value="en">Englisch</option>
+            <option value="">Automatisch</option>
+          </select>
+        </label>
+        <label>
+          Zeilen auf der Brille
+          <select id="set-lines">
+            <option>2</option>
+            <option>3</option>
+            <option>4</option>
+            <option>5</option>
+            <option>6</option>
+          </select>
+        </label>
+        <label>
+          Schriftgröße im Vollbild
+          <input id="set-font" type="range" min="24" max="88" step="8" />
+        </label>
+        <label>
+          Umlaute auf der Brille ersetzen (ä → ae)
+          <input id="set-umlauts" type="checkbox" />
+        </label>
+      </section>
 
       <pre id="log"></pre>
     </main>
+
+    <div id="fullscreen" hidden>
+      <div id="fs-status"></div>
+      <div id="fs-text"><span id="fs-done"></span><span id="fs-partial"></span></div>
+      <div id="fs-bar">
+        <button id="fs-toggle">Start</button>
+        <button id="fs-smaller" class="secondary" aria-label="Schrift kleiner">A−</button>
+        <button id="fs-bigger" class="secondary" aria-label="Schrift größer">A+</button>
+        <button id="fs-close" class="secondary">Schließen</button>
+      </div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

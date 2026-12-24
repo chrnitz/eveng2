@@ -22,6 +22,8 @@ export class SttClient {
   private running = false;
   private queue: string[] = [];
   private retry = 0;
+  /** Zählt Verbindungen, damit veraltete Rückmeldungen ignoriert werden. */
+  private gen = 0;
 
   constructor(private opts: SttOptions, private cb: SttCallbacks) {}
 
@@ -31,8 +33,20 @@ export class SttClient {
     await this.connect();
   }
 
+  /** Neue Sprache; eine laufende Verbindung wird dafür neu aufgebaut. */
+  setLanguage(language: string | undefined) {
+    this.opts.language = language;
+    if (!this.running) return;
+    this.gen++;
+    this.ws?.close();
+    this.ws = null;
+    this.retry = 0;
+    void this.connect();
+  }
+
   stop() {
     this.running = false;
+    this.gen++;
     this.queue = [];
     this.ws?.close();
     this.ws = null;
@@ -56,14 +70,18 @@ export class SttClient {
   }
 
   private async connect() {
+    const gen = ++this.gen;
     this.cb.onStatus(this.retry ? 'reconnecting' : 'connecting');
     let token: string;
     try {
       token = await this.fetchToken();
     } catch (e) {
+      if (gen !== this.gen) return;
       this.cb.onStatus('error', `Token: ${(e as Error).message}`);
       return this.scheduleReconnect();
     }
+
+    if (gen !== this.gen) return; // inzwischen gestoppt oder neu gestartet
 
     const params = new URLSearchParams({
       model_id: this.opts.model ?? 'scribe_v3_live',
@@ -77,6 +95,7 @@ export class SttClient {
     this.ws = ws;
 
     ws.onopen = () => {
+      if (gen !== this.gen) return;
       this.retry = 0;
       this.cb.onStatus('live');
       for (const m of this.queue) ws.send(m);
@@ -84,6 +103,7 @@ export class SttClient {
     };
 
     ws.onmessage = (ev) => {
+      if (gen !== this.gen) return;
       let data: any;
       try {
         data = JSON.parse(ev.data as string);
@@ -99,11 +119,14 @@ export class SttClient {
       }
     };
 
-    ws.onerror = () => this.cb.onStatus('error', 'WebSocket-Fehler');
+    ws.onerror = () => {
+      if (gen === this.gen) this.cb.onStatus('error', 'WebSocket-Fehler');
+    };
 
     ws.onclose = () => {
-      if (this.ws === ws) this.ws = null;
-      if (this.running) this.scheduleReconnect();
+      if (gen !== this.gen) return;
+      this.ws = null;
+      this.scheduleReconnect();
     };
   }
 
@@ -111,7 +134,10 @@ export class SttClient {
     if (!this.running) return;
     this.retry++;
     const delay = Math.min(10000, 500 * 2 ** Math.min(this.retry, 5));
-    setTimeout(() => this.running && this.connect(), delay);
+    const gen = this.gen;
+    setTimeout(() => {
+      if (this.running && gen === this.gen) void this.connect();
+    }, delay);
   }
 
   private async fetchToken(): Promise<string> {

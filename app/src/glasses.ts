@@ -66,6 +66,7 @@ async function createGlassesDevice(bridge: Bridge): Promise<Device> {
 
   return {
     name: 'Even G2 / Simulator',
+    canSwitchSource: true,
     async startAudio(source: AudioSource, onPcm) {
       pcmHandler = onPcm;
       const ok = await bridge.audioControl(

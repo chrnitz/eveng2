@@ -7,6 +7,8 @@ import type { AudioSource, Device, Gesture } from './device';
 export function wireControls(fire: (g: Gesture) => void) {
   document.getElementById('controls')!.hidden = false;
   window.addEventListener('keydown', (e) => {
+    // Beim Bedienen der Einstellungen keine Tastenkürzel auslösen.
+    if ((e.target as HTMLElement).closest?.('select, input')) return;
     if (e.code === 'Space') {
       e.preventDefault();
       fire('tap');
@@ -16,6 +18,7 @@ export function wireControls(fire: (g: Gesture) => void) {
     else if (e.key === 'ArrowDown') fire('down');
   });
   document.getElementById('btn-toggle')!.onclick = () => fire('tap');
+  document.getElementById('fs-toggle')!.onclick = () => fire('tap');
   document.getElementById('btn-clear')!.onclick = () => fire('double');
   document.getElementById('btn-source')!.onclick = () => fire('long');
 }
@@ -23,7 +26,7 @@ export function wireControls(fire: (g: Gesture) => void) {
 export function createMockDevice(): Device {
   const screen = document.getElementById('glasses')!;
   screen.hidden = false;
-  screen.textContent = 'HörBrücke bereit\nLeertaste/Button = Start';
+  screen.textContent = 'HörBrücke bereit\nTippen = Start';
 
   let ctx: AudioContext | null = null;
   let stream: MediaStream | null = null;
@@ -32,9 +35,11 @@ export function createMockDevice(): Device {
   const fire = (g: Gesture) => gestureHandler?.(g);
 
   wireControls(fire);
+  screen.onclick = () => fire('tap');
 
   return {
     name: 'Browser-Modus',
+    canSwitchSource: false,
     async startAudio(_source: AudioSource, onPcm) {
       // Im Browser gibt es nur ein Mikrofon – die Quelle wird ignoriert.
       stream = await navigator.mediaDevices.getUserMedia({

@@ -5,6 +5,8 @@ export interface SubtitleOptions {
   charsPerLine: number;
   /** Sichtbare Untertitel-Zeilen unter der Statuszeile */
   visibleLines: number;
+  /** Optionale Ersetzung vor dem Umbruch, z. B. ä -> ae */
+  transform?: (text: string) => string;
 }
 
 export class Subtitles {
@@ -13,6 +15,15 @@ export class Subtitles {
   private scroll = 0; // 0 = neueste Zeilen
 
   constructor(private opts: SubtitleOptions) {}
+
+  setOptions(changes: Partial<SubtitleOptions>) {
+    this.opts = { ...this.opts, ...changes };
+  }
+
+  /** Ganzer Text ohne Umbruch, für die Vollbild-Ansicht */
+  get text() {
+    return { done: this.committed.join(' '), partial: this.partial };
+  }
 
   setPartial(text: string) {
     this.partial = text.trim();
@@ -44,7 +55,7 @@ export class Subtitles {
   /** Text inkl. Statuszeile */
   render(status: string): string {
     const all = [...this.committed, this.partial].filter(Boolean).join(' ');
-    const lines = wrap(all, this.opts.charsPerLine);
+    const lines = wrap(this.opts.transform?.(all) ?? all, this.opts.charsPerLine);
     const maxScroll = Math.max(0, lines.length - this.opts.visibleLines);
     this.scroll = Math.min(this.scroll, maxScroll);
     const end = lines.length - this.scroll;
