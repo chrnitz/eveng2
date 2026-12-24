@@ -20,7 +20,7 @@
       "whitelist": [
         "https://api.elevenlabs.io",
         "wss://api.elevenlabs.io",
-        "https://DEIN-BACKEND.onrender.com"
+        "https://eveng2-backend.onrender.com"
       ]
     }
   ],
