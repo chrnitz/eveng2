@@ -5,6 +5,7 @@ const el = (id: string) => document.getElementById(id)!;
 export class FullscreenView {
   private root = el('fullscreen');
   private textEl = el('fs-text');
+  private hintEl = el('fs-hint');
   private doneEl = el('fs-done');
   private partialEl = el('fs-partial');
   private statusEl = el('fs-status');
@@ -36,6 +37,7 @@ export class FullscreenView {
     this.statusEl.textContent = status;
     this.doneEl.textContent = done ? `${done} ` : '';
     this.partialEl.textContent = partial;
+    this.hintEl.hidden = !!(done || partial);
     if (follow) this.toEnd();
   }
 

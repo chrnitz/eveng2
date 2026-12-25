@@ -126,7 +126,8 @@ async function main() {
       transform: settings.replaceUmlauts ? withoutUmlauts : undefined,
     });
     view.setFontSize(settings.fontSize);
-    fontInput.value = String(settings.fontSize);
+    el('set-font').textContent = String(settings.fontSize);
+    el('font-preview').style.fontSize = `${settings.fontSize}px`;
     redraw();
   }
   function changed() {
@@ -136,7 +137,6 @@ async function main() {
 
   const languageInput = el<HTMLSelectElement>('set-language');
   const linesInput = el<HTMLSelectElement>('set-lines');
-  const fontInput = el<HTMLInputElement>('set-font');
   const umlautInput = el<HTMLInputElement>('set-umlauts');
   languageInput.value = settings.language;
   linesInput.value = String(settings.lines);
@@ -151,10 +151,6 @@ async function main() {
     settings.lines = Number(linesInput.value);
     changed();
   };
-  fontInput.oninput = () => {
-    settings.fontSize = Number(fontInput.value);
-    changed();
-  };
   umlautInput.onchange = () => {
     settings.replaceUmlauts = umlautInput.checked;
     changed();
@@ -163,8 +159,8 @@ async function main() {
     settings.fontSize = Math.min(FONT_MAX, Math.max(FONT_MIN, settings.fontSize + step));
     changed();
   };
-  el('fs-smaller').onclick = () => stepFont(-FONT_STEP);
-  el('fs-bigger').onclick = () => stepFont(FONT_STEP);
+  el('fs-smaller').onclick = el('set-smaller').onclick = () => stepFont(-FONT_STEP);
+  el('fs-bigger').onclick = el('set-bigger').onclick = () => stepFont(FONT_STEP);
   el('btn-settings').onclick = () => {
     const panel = el('settings');
     panel.hidden = !panel.hidden;

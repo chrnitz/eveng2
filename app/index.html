@@ -49,10 +49,15 @@
             <option>6</option>
           </select>
         </label>
-        <label>
-          Schriftgröße im Vollbild
-          <input id="set-font" type="range" min="24" max="88" step="8" />
-        </label>
+        <div class="row">
+          <span>Schriftgröße im Vollbild</span>
+          <span class="stepper">
+            <button id="set-smaller" class="secondary" aria-label="Schrift kleiner">A−</button>
+            <output id="set-font"></output>
+            <button id="set-bigger" class="secondary" aria-label="Schrift größer">A+</button>
+          </span>
+        </div>
+        <div id="font-preview" aria-hidden="true">Beispieltext</div>
         <label>
           Umlaute auf der Brille ersetzen (ä → ae)
           <input id="set-umlauts" type="checkbox" />
@@ -64,7 +69,7 @@
 
     <div id="fullscreen" hidden>
       <div id="fs-status"></div>
-      <div id="fs-text"><span id="fs-done"></span><span id="fs-partial"></span></div>
+      <div id="fs-text"><span id="fs-hint">Hier erscheinen die Untertitel.</span><span id="fs-done"></span><span id="fs-partial"></span></div>
       <div id="fs-bar">
         <button id="fs-toggle">Start</button>
         <button id="fs-smaller" class="secondary" aria-label="Schrift kleiner">A−</button>
