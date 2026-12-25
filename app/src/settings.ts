@@ -10,6 +10,8 @@ export interface Settings {
   fontSize: number;
   /** ä -> ae usw. auf der Brille, falls deren Schrift keine Umlaute kann */
   replaceUmlauts: boolean;
+  /** Sprecher unterscheiden und verschieden einfärben */
+  speakers: boolean;
 }
 
 export const FONT_MIN = 24;
@@ -25,6 +27,7 @@ export function loadSettings(defaultLanguage: string): Settings {
     lines: 4,
     fontSize: 40,
     replaceUmlauts: false,
+    speakers: true,
   };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '{}');
@@ -32,6 +35,7 @@ export function loadSettings(defaultLanguage: string): Settings {
     s.lines = toNumber(saved.lines, 2, 6, s.lines);
     s.fontSize = toNumber(saved.fontSize, FONT_MIN, FONT_MAX, s.fontSize);
     if (typeof saved.replaceUmlauts === 'boolean') s.replaceUmlauts = saved.replaceUmlauts;
+    if (typeof saved.speakers === 'boolean') s.speakers = saved.speakers;
   } catch {
     // Speicher gesperrt oder beschädigt: Standardwerte benutzen
   }

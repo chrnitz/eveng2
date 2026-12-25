@@ -59,6 +59,12 @@
         </div>
         <div id="font-preview" aria-hidden="true">Beispieltext</div>
         <label>
+          <span>Sprecher einfärben
+            <span class="speaker-0">●</span> <span class="speaker-1">●</span>
+            <span class="speaker-2">●</span> <span class="speaker-3">●</span></span>
+          <input id="set-speakers" type="checkbox" />
+        </label>
+        <label>
           Umlaute auf der Brille ersetzen (ä → ae)
           <input id="set-umlauts" type="checkbox" />
         </label>
@@ -69,7 +75,7 @@
 
     <div id="fullscreen" hidden>
       <div id="fs-status"></div>
-      <div id="fs-text"><span id="fs-hint">Hier erscheinen die Untertitel.</span><span id="fs-done"></span><span id="fs-partial"></span></div>
+      <div id="fs-text"><span id="fs-hint">Hier erscheinen die Untertitel.</span><div id="fs-turns"></div></div>
       <div id="fs-bar">
         <button id="fs-toggle">Start</button>
         <button id="fs-smaller" class="secondary" aria-label="Schrift kleiner">A−</button>

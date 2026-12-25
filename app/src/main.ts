@@ -74,21 +74,28 @@ async function main() {
   setInterval(() => {
     if (!dirty) return;
     dirty = false;
-    const { done, partial } = subs.text;
-    view.update(state === 'stopped' ? 'Pausiert' : statusText(), done, partial);
+    view.update(state === 'stopped' ? 'Pausiert' : statusText(), subs.turns);
     device.render(subs.render(statusText())).catch((e) => log(`Anzeige-Fehler: ${e}`));
   }, 200);
   const redraw = () => (dirty = true);
 
   const stt = new SttClient(
-    { backendUrl: BACKEND_URL, appKey: APP_KEY, language: settings.language || undefined },
+    { backendUrl: BACKEND_URL, appKey: APP_KEY, language: settings.language || undefined, diarize: settings.speakers },
     {
-      onPartial: (t) => {
-        subs.setPartial(t);
+      onPartial: (text, words) => {
+        subs.setPartial(text, words);
         redraw();
       },
-      onCommitted: (t) => {
-        subs.commit(t);
+      onCommitted: (id, text) => {
+        subs.commit(id, text);
+        redraw();
+      },
+      onSpeakers: (id, text, words) => {
+        subs.setSpeakers(id, text, words);
+        redraw();
+      },
+      onSpeakersMerged: (from, to) => {
+        subs.mergeSpeakers(from, to);
         redraw();
       },
       onStatus: (s, detail) => {
@@ -138,14 +145,16 @@ async function main() {
   const languageInput = el<HTMLSelectElement>('set-language');
   const linesInput = el<HTMLSelectElement>('set-lines');
   const umlautInput = el<HTMLInputElement>('set-umlauts');
+  const speakersInput = el<HTMLInputElement>('set-speakers');
   languageInput.value = settings.language;
   linesInput.value = String(settings.lines);
   umlautInput.checked = settings.replaceUmlauts;
+  speakersInput.checked = settings.speakers;
 
   languageInput.onchange = () => {
     settings.language = languageInput.value as Language;
     changed();
-    stt.setLanguage(settings.language || undefined);
+    stt.setOptions({ language: settings.language || undefined });
   };
   linesInput.onchange = () => {
     settings.lines = Number(linesInput.value);
@@ -154,6 +163,11 @@ async function main() {
   umlautInput.onchange = () => {
     settings.replaceUmlauts = umlautInput.checked;
     changed();
+  };
+  speakersInput.onchange = () => {
+    settings.speakers = speakersInput.checked;
+    changed();
+    stt.setOptions({ diarize: settings.speakers });
   };
   const stepFont = (step: number) => {
     settings.fontSize = Math.min(FONT_MAX, Math.max(FONT_MIN, settings.fontSize + step));

@@ -2,9 +2,19 @@
 // Ablauf: Einmal-Token vom eigenen Backend holen -> WebSocket öffnen ->
 // PCM-Blöcke als Base64 senden -> partial/committed Transkripte empfangen.
 
+export interface SttWord {
+  text?: string;
+  type?: string; // "word", "spacing" …
+  speaker_id?: string | null;
+}
+
 export interface SttCallbacks {
-  onPartial(text: string): void;
-  onCommitted(text: string): void;
+  onPartial(text: string, words: SttWord[]): void;
+  onCommitted(id: string, text: string): void;
+  /** Endgültige Sprecher zu einem bereits gemeldeten Satz */
+  onSpeakers(id: string, text: string, words: SttWord[]): void;
+  /** Zwei Sprecher waren doch dieselbe Person */
+  onSpeakersMerged(from: string, to: string): void;
   onStatus(status: 'connecting' | 'live' | 'reconnecting' | 'stopped' | 'error', detail?: string): void;
 }
 
@@ -13,6 +23,8 @@ export interface SttOptions {
   appKey: string;
   language?: string; // z. B. "de"; leer = automatische Erkennung
   model?: string;
+  /** Sprecher unterscheiden (nur scribe_v3_live) */
+  diarize?: boolean;
 }
 
 const WS_BASE = 'wss://api.elevenlabs.io/v1/speech-to-text/realtime';
@@ -33,9 +45,9 @@ export class SttClient {
     await this.connect();
   }
 
-  /** Neue Sprache; eine laufende Verbindung wird dafür neu aufgebaut. */
-  setLanguage(language: string | undefined) {
-    this.opts.language = language;
+  /** Neue Optionen; eine laufende Verbindung wird dafür neu aufgebaut. */
+  setOptions(changes: Partial<Pick<SttOptions, 'language' | 'diarize'>>) {
+    Object.assign(this.opts, changes);
     if (!this.running) return;
     this.gen++;
     this.ws?.close();
@@ -89,7 +101,16 @@ export class SttClient {
       audio_format: 'pcm_16000',
       commit_strategy: 'vad',
     });
+    if (this.opts.diarize) params.set('diarize', 'true');
     if (this.opts.language) params.set('language_code', this.opts.language);
+
+    // Kennungen gelten nur innerhalb einer Verbindung.
+    const local = (id: unknown) => `${gen}/${id}`;
+    const words = (list: unknown): SttWord[] =>
+      Array.isArray(list)
+        ? list.map((w) => ({ ...w, speaker_id: w.speaker_id ? local(w.speaker_id) : null }))
+        : [];
+    let count = 0;
 
     const ws = new WebSocket(`${WS_BASE}?${params}`);
     this.ws = ws;
@@ -111,11 +132,21 @@ export class SttClient {
         return;
       }
       const type = data.message_type ?? data.type;
-      if (type === 'partial_transcript') this.cb.onPartial(data.text ?? '');
+      if (type === 'partial_transcript') this.cb.onPartial(data.text ?? '', words(data.words));
       else if (type === 'committed_transcript' || type === 'committed_transcript_with_timestamps') {
-        if (data.text) this.cb.onCommitted(data.text);
+        const id = local(data.segment_index ?? count);
+        count++;
+        if (data.text) this.cb.onCommitted(id, data.text);
+      } else if (type === 'diarized_transcript') {
+        const id = local(data.segment_index ?? count - 1);
+        this.cb.onSpeakers(id, data.text ?? '', words(data.words));
+      } else if (type === 'speakers_merged') {
+        this.cb.onSpeakersMerged(local(data.from_speaker_id), local(data.to_speaker_id));
       } else if (typeof type === 'string' && (type.includes('error') || type === 'chunk_size_exceeded')) {
-        this.cb.onStatus('error', `${type}: ${data.message ?? data.error ?? ''}`);
+        const message = `${type}: ${data.message ?? data.error ?? ''}`;
+        // Lieber Untertitel ohne Sprecher als gar keine: Neuaufbau ohne diese Option.
+        if (this.opts.diarize && /diari[sz]/i.test(message)) this.opts.diarize = false;
+        this.cb.onStatus('error', message);
       }
     };
 
