@@ -164,3 +164,37 @@ body.no-scroll {
 #fs-close {
   margin-left: auto;
 }
+button:disabled {
+  opacity: 0.5;
+}
+#access {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow-y: auto;
+  padding: calc(48px + env(safe-area-inset-top)) 16px 16px;
+  background: #111;
+}
+#access-form {
+  max-width: 400px;
+  margin: 0 auto;
+}
+#access-code {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 16px;
+  padding: 12px;
+  font-size: 1.1rem;
+  color: #eee;
+  background: #222;
+  border: 1px solid #555;
+  border-radius: 6px;
+}
+#access-message {
+  min-height: 1.4em;
+  color: #ffd27a;
+}
+#access .buttons {
+  display: flex;
+  gap: 8px;
+}

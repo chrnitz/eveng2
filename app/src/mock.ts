@@ -8,7 +8,7 @@ export function wireControls(fire: (g: Gesture) => void) {
   document.getElementById('controls')!.hidden = false;
   window.addEventListener('keydown', (e) => {
     // Beim Bedienen der Einstellungen keine Tastenkürzel auslösen.
-    if ((e.target as HTMLElement).closest?.('select, input')) return;
+    if ((e.target as HTMLElement).closest?.('select, input, #access')) return;
     if (e.code === 'Space') {
       e.preventDefault();
       fire('tap');

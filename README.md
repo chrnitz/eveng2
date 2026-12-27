@@ -26,7 +26,7 @@ Test im Browser: http://localhost:8787/health → `{"ok":true}`
 ```powershell
 cd app
 npm install
-copy .env.example .env      # APP_KEY gleich wie im Backend setzen
+copy .env.example .env
 npm run dev                 # läuft auf http://localhost:5173
 ```
 
@@ -53,6 +53,7 @@ Hinweis iPhone: Das Backend muss dann ebenfalls per HTTPS erreichbar sein (Rende
 
 New → Web Service → Repo `chrnitz/eveng2`, Root Directory `backend`, Build `npm install`, Start `npm start`.
 Unter „Environment“ `ELEVENLABS_API_KEY`, `APP_KEY` und `ALLOWED_ORIGINS` setzen.
+`APP_KEY` ist der Zugangscode, den die App beim ersten Öffnen abfragt. Er gehört nie in `app/.env` oder in den Code.
 Die Render-Adresse dann in `app/.env` (`VITE_BACKEND_URL`) und in `app/app.json` (network → whitelist) eintragen.
 
 ## Wichtig

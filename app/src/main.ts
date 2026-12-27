@@ -1,3 +1,4 @@
+import { AccessGate } from './access';
 import type { AudioSource, Device, Gesture } from './device';
 import { tryConnectGlasses } from './glasses';
 import { createMockDevice } from './mock';
@@ -16,7 +17,6 @@ import { Subtitles } from './subtitles';
 import { ScreenWakeLock } from './wakelock';
 
 const BACKEND_URL = (import.meta.env.VITE_BACKEND_URL as string) || 'http://localhost:8787';
-const APP_KEY = (import.meta.env.VITE_APP_KEY as string) || '';
 const DEFAULT_LANGUAGE = (import.meta.env.VITE_LANGUAGE as string) ?? 'de';
 
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -58,7 +58,7 @@ async function main() {
       case 'error':
         return 'Fehler – siehe Log';
       case 'stopped':
-        return 'Pausiert – Tippen = Start';
+        return access.code ? 'Pausiert – Tippen = Start' : 'Zugangscode am Handy eingeben';
     }
   }
 
@@ -78,9 +78,16 @@ async function main() {
     device.render(subs.render(statusText())).catch((e) => log(`Anzeige-Fehler: ${e}`));
   }, 200);
   const redraw = () => (dirty = true);
+  const access = new AccessGate(BACKEND_URL, redraw);
+  el('btn-access').onclick = () => access.ask();
 
   const stt = new SttClient(
-    { backendUrl: BACKEND_URL, appKey: APP_KEY, language: settings.language || undefined, diarize: settings.speakers },
+    {
+      backendUrl: BACKEND_URL,
+      code: () => access.code,
+      language: settings.language || undefined,
+      diarize: settings.speakers,
+    },
     {
       onPartial: (text, words) => {
         subs.setPartial(text, words);
@@ -98,6 +105,11 @@ async function main() {
         subs.mergeSpeakers(from, to);
         redraw();
       },
+      onWrongCode: () => {
+        log('Zugangscode abgelehnt');
+        void stop();
+        access.reject();
+      },
       onStatus: (s, detail) => {
         state = s;
         if (detail) log(`${s}: ${detail}`);
@@ -107,6 +119,7 @@ async function main() {
   );
 
   async function start() {
+    if (!access.code) return access.ask();
     setRunning(true);
     await stt.start();
     if (!running) return; // während des Verbindens gestoppt

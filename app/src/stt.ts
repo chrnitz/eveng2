@@ -2,6 +2,8 @@
 // Ablauf: Einmal-Token vom eigenen Backend holen -> WebSocket öffnen ->
 // PCM-Blöcke als Base64 senden -> partial/committed Transkripte empfangen.
 
+import { fetchToken, WrongCodeError } from './access';
+
 export interface SttWord {
   text?: string;
   type?: string; // "word", "spacing" …
@@ -15,12 +17,15 @@ export interface SttCallbacks {
   onSpeakers(id: string, text: string, words: SttWord[]): void;
   /** Zwei Sprecher waren doch dieselbe Person */
   onSpeakersMerged(from: string, to: string): void;
+  /** Zugangscode abgelehnt; es wird nicht weiter versucht zu verbinden. */
+  onWrongCode(): void;
   onStatus(status: 'connecting' | 'live' | 'reconnecting' | 'stopped' | 'error', detail?: string): void;
 }
 
 export interface SttOptions {
   backendUrl: string;
-  appKey: string;
+  /** Liefert den aktuellen Zugangscode */
+  code: () => string;
   language?: string; // z. B. "de"; leer = automatische Erkennung
   model?: string;
   /** Sprecher unterscheiden (nur scribe_v3_live) */
@@ -86,9 +91,10 @@ export class SttClient {
     this.cb.onStatus(this.retry ? 'reconnecting' : 'connecting');
     let token: string;
     try {
-      token = await this.fetchToken();
+      token = await fetchToken(this.opts.backendUrl, this.opts.code());
     } catch (e) {
       if (gen !== this.gen) return;
+      if (e instanceof WrongCodeError) return this.cb.onWrongCode();
       this.cb.onStatus('error', `Token: ${(e as Error).message}`);
       return this.scheduleReconnect();
     }
@@ -169,17 +175,6 @@ export class SttClient {
     setTimeout(() => {
       if (this.running && gen === this.gen) void this.connect();
     }, delay);
-  }
-
-  private async fetchToken(): Promise<string> {
-    const res = await fetch(`${this.opts.backendUrl}/api/stt-token`, {
-      method: 'POST',
-      headers: { 'x-app-key': this.opts.appKey },
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const json = await res.json();
-    if (!json.token) throw new Error('kein Token in der Antwort');
-    return json.token as string;
   }
 }
 

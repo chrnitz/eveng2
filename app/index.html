@@ -68,6 +68,10 @@
           Umlaute auf der Brille ersetzen (ä → ae)
           <input id="set-umlauts" type="checkbox" />
         </label>
+        <div class="row">
+          <span>Zugangscode</span>
+          <button id="btn-access" class="secondary">Ändern</button>
+        </div>
       </section>
 
       <pre id="log"></pre>
@@ -82,6 +86,26 @@
         <button id="fs-bigger" class="secondary" aria-label="Schrift größer">A+</button>
         <button id="fs-close" class="secondary">Schließen</button>
       </div>
+    </div>
+
+    <div id="access" role="dialog" aria-modal="true" aria-labelledby="access-title" hidden>
+      <form id="access-form">
+        <h2 id="access-title">Zugangscode</h2>
+        <label for="access-code">Bitte einmal eingeben. Dieses Gerät merkt ihn sich.</label>
+        <input
+          id="access-code"
+          type="password"
+          autocomplete="current-password"
+          autocapitalize="none"
+          spellcheck="false"
+          required
+        />
+        <p id="access-message" role="status"></p>
+        <div class="buttons">
+          <button id="access-submit">Weiter</button>
+          <button id="access-cancel" type="button" class="secondary" hidden>Abbrechen</button>
+        </div>
+      </form>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
